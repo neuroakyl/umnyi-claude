@@ -7,7 +7,9 @@
   --proverka  только сказать, есть ли обновление, ничего не менять (proverka.py)
 Выключить: строка UMNYI_BEZ_OBNOVLENIY=1 в ~/.claude/.env.
 Личные файлы человека не трогает: в папке пакета только код пакета, всё личное лежит в других местах.
-Заодно обновляет навыки завода, монтажа и парсера (~/.claude/skills/…, git pull --ff-only): их данные лежат в Projects, не в навыке.
+Заодно обновляет навыки завода, монтажа и парсера (~/.claude/skills/…): их данные лежат в Projects, не в навыке.
+Правки прямо в файлах навыка сохраняются патчем в Projects/завод/_правки-навыков/ и навык встаёт на версию с GitHub;
+новые пакеты монтажа (package.json, requirements) доставляет его install.py.
 """
 import json
 import os
@@ -89,8 +91,23 @@ def skazat(tekst):
         print(tekst)
 
 
+def papka_proektov():
+    try:
+        p = json.loads(SOST.read_text(encoding="utf-8")).get("proekty")
+        if p:
+            return Path(p)
+    except Exception:
+        pass
+    return Path.home() / "Projects"
+
+
+PAKETY = ("package.json", "package-lock.json", "requirements.txt", "requirements-light.txt", "install.py")
+
+
 def obnovit_navyki():
-    """git pull --ff-only для навыков из NAVYKI. Возвращает обновлённые. Ошибка одного навыка не мешает остальным."""
+    """Навыки из NAVYKI — до версии с GitHub. Возвращает [(имя, нужна_доустановка)].
+    Правки человека в файлах навыка (не должно быть, но бывает: Claude подправил шаблон) не теряются:
+    сохраняются патчем в Projects/завод/_правки-навыков/, потом ставится версия с GitHub. Ошибка одного навыка не мешает остальным."""
     est = []
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C")
     for imya in NAVYKI:
@@ -102,13 +119,44 @@ def obnovit_navyki():
                                           encoding="utf-8", errors="replace", timeout=SETEVOI_TAIMAUT, env=env)
             do = g("rev-parse", "HEAD").stdout.strip()
             r = g("pull", "--ff-only", "--quiet")
-            if r.returncode == 0 and g("rev-parse", "HEAD").stdout.strip() != do:
-                est.append(imya)
-            elif r.returncode != 0 and not hook:
-                print(f"! {imya}: не обновился ({(r.stderr or '').strip()[:150]})")
+            if r.returncode != 0:  # правки в файлах навыка или разошлась история — сохранить и взять GitHub
+                if g("fetch", "--quiet", "origin").returncode != 0:
+                    if not hook:
+                        print(f"! {imya}: нет связи с GitHub, обновлю позже")
+                    continue
+                verh = g("rev-parse", "@{u}").stdout.strip() or g("rev-parse", "origin/main").stdout.strip()
+                if not verh:
+                    continue
+                patch = g("diff", "HEAD").stdout
+                svoi = g("log", "--oneline", f"{verh}..HEAD").stdout.strip()
+                if patch.strip() or svoi:
+                    kuda = papka_proektov() / "завод" / "_правки-навыков"
+                    kuda.mkdir(parents=True, exist_ok=True)
+                    f = kuda / f"{imya}-{time.strftime('%Y-%m-%d-%H%M')}.patch"
+                    f.write_text((f"# свои коммиты:\n{svoi}\n\n" if svoi else "") + patch, encoding="utf-8")
+                    skazat(f"В навыке {imya} были правки прямо в его файлах — сохранил их в {f}, поставил версию с GitHub. "
+                           "Если там что-то нужное человеку (цвета, настройки), перенеси это в Projects/завод/local.md или мозг.")
+                if g("reset", "--hard", "--quiet", verh).returncode != 0:
+                    if not hook:
+                        print(f"! {imya}: не обновился")
+                    continue
+            posle = g("rev-parse", "HEAD").stdout.strip()
+            if posle and posle != do:
+                izm = g("diff", "--name-only", do, posle).stdout.split()
+                est.append((imya, any(Path(x).name in PAKETY for x in izm)))
         except Exception:
             continue
     return est
+
+
+def doustanovit(imya):
+    """Новые пакеты навыка (монтаж: Node, Python) — повторный install.py навыка, он докачивает и ничего личного не трёт."""
+    d = CLAUDE / "skills" / imya
+    if not (d / "install.py").exists() or imya == "zavod":
+        return
+    print(f"… {imya}: новые пакеты, доставляю (несколько минут)", flush=True)
+    r = subprocess.run([sys.executable, "-X", "utf8", "install.py"], cwd=d)
+    print(f"✓ {imya}: пакеты на месте" if r.returncode == 0 else f"! {imya}: доустановка упала — запусти навык proverka")
 
 
 def main():
@@ -144,8 +192,21 @@ def main():
     if not tolko_proverka:
         navyki = obnovit_navyki()
         if navyki:
-            skazat("Обновились навыки: " + ", ".join(navyki) + ". Новые правила и настройки работают со следующего чата; "
+            skazat("Обновились навыки: " + ", ".join(i for i, _ in navyki) + ". Новые правила и настройки работают со следующего чата; "
                    "человеку — одной строкой, только если он сейчас делает ролик.")
+        zhdut = sorted(set(s.get("doustanovit", [])) | {i for i, nado in navyki if nado and i != "zavod"})
+        if zhdut and hook:  # хук ждать минуты не может: запомнить и попросить Claude
+            s["doustanovit"] = zhdut
+            sost_write(s)
+            skazat(f"У навыков {', '.join(zhdut)} новые пакеты: запусти в фоне `sh \"$HOME/.claude/umnyi/bin/py\" "
+                   "\"$HOME/.claude/umnyi/obnovlenie.py\" --seichas`, человеку одной строкой «доставляю обновление монтажа».")
+        elif zhdut:
+            for imya in zhdut:
+                doustanovit(imya)
+            s.pop("doustanovit", None)
+            sost_write(s)
+        if not hook and not navyki:
+            print("✓ завод, монтаж и парсер последней версии (или не стоят)")
 
     _, moya, _ = git("rev-parse", "HEAD")
     kod, ego, _ = git("rev-parse", "@{u}")
