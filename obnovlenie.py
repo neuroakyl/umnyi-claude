@@ -155,7 +155,7 @@ def doustanovit(imya):
     if not (d / "install.py").exists() or imya == "zavod":
         return
     print(f"… {imya}: новые пакеты, доставляю (несколько минут)", flush=True)
-    r = subprocess.run([sys.executable, "-X", "utf8", "install.py"], cwd=d)
+    r = subprocess.run([sys.executable, "-X", "utf8", "install.py", "--bez-paka"], cwd=d)  # пак звуков для node_modules не нужен: 5–30 мин сети
     print(f"✓ {imya}: пакеты на месте" if r.returncode == 0 else f"! {imya}: доустановка упала — запусти навык proverka")
 
 
