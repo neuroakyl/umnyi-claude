@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Шаблон продающей страницы услуги. Источник: навык lending (NeuroAkyl, 09.11.2026).
+  Порядок блоков — SKILL.md, раздел 1 «Услуга». Тексты — из оффер.md, без выдумок.
+  Всё в [квадратных скобках] заменить. Блок не нужен (нет кейсов, нет цены) — удалить целиком, а не оставлять пустым.
+  Один файл, без сборки: открыть в браузере или выложить папку на Netlify. Проверка — инструменты/снимки.py.
+-->
+<title>[Имя] — [услуга одной фразой]</title>
+<meta name="description" content="[Обещание одной фразой из оффер.md]">
+<!-- Превью ссылки в WhatsApp и Telegram: картинка 1200×630 в img/og.jpg -->
+<meta property="og:title" content="[Имя] — [услуга]">
+<meta property="og:description" content="[Обещание одной фразой]">
+<meta property="og:image" content="img/og.jpg">
+<meta name="theme-color" content="#ffffff">
+
+<!-- Защита от «Версии для ПК» на Android (SKILL.md, раздел 4). Не удалять и не переносить ниже. -->
+<script>
+  (function () {
+    document.documentElement.classList.add('js')
+    try {
+      var q = +new URLSearchParams(location.search).get('fm') || 0   // ?fm=2.5 — ручная проверка
+      var sw = screen.width, iw = window.innerWidth
+      var z = q || (sw && sw <= 600 && iw > sw * 1.3 ? iw / sw : 0)
+      if (z > 1) {
+        var r = document.documentElement.style
+        r.zoom = String(z); r.width = Math.floor(iw / z) + 'px'; r.overflowX = 'hidden'
+        document.documentElement.classList.add('fm')
+      }
+    } catch (e) {}
+  })()
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Montserrat и Manrope — с кириллицей, включая кыргызские ө ү ң -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+
+<style>
+  /* Цвета и шрифты автора — только здесь */
+  :root {
+    --bg: #ffffff;
+    --text: #121417;
+    --muted: #4a5058;      /* второстепенный текст, контраст с фоном не ниже 4,5:1 */
+    --card: #f3f4f6;
+    --line: #e2e4e8;
+    --accent: #16a34a;     /* цвет кнопок и выделений */
+    --accent-text: #ffffff;
+    --font-head: 'Montserrat', system-ui, sans-serif;
+    --font-body: 'Manrope', system-ui, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+  html { -webkit-text-size-adjust: 100% }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body);
+         font-size: 17.5px; line-height: 1.55 }
+  img { display: block; max-width: 100% }
+  a { color: inherit }
+
+  /* Ширина считается от страницы (cqi), а не от окна (vw): так работает и в «Версии для ПК» */
+  .page { container-type: inline-size }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 20px }
+  section { padding: 56px 0; border-top: 1px solid var(--line) }
+  section:first-child { border-top: 0 }
+
+  h1 { font-family: var(--font-head); font-weight: 800; line-height: 1.08;
+       font-size: clamp(2rem, 9cqi, 3.4rem); letter-spacing: -0.01em }
+  h2 { font-family: var(--font-head); font-weight: 800; line-height: 1.15;
+       font-size: clamp(1.75rem, 7cqi, 2.8rem); margin-bottom: 22px }
+  h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px }
+  p + p { margin-top: 12px }
+  .lead { font-size: 1.15rem; color: var(--muted); margin-top: 16px }
+  .muted { color: var(--muted) }
+  .small { font-size: 14.5px; color: var(--muted) }
+  b, strong { font-weight: 700 }
+  .mark { color: var(--accent); font-weight: 700 }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+         background: var(--accent); color: var(--accent-text); text-decoration: none;
+         font-weight: 700; font-size: 17px; padding: 17px 26px; border-radius: 999px;
+         white-space: nowrap; min-height: 56px }
+  .btn:active { transform: scale(0.98) }
+  .cta { margin-top: 28px }
+  .cta .small { margin-top: 10px }
+
+  /* Первый экран */
+  .hero { padding-top: 40px }
+  .who { font-weight: 700; color: var(--accent); font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 14px }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px }
+  .chip { background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 14.5px; font-weight: 600; white-space: nowrap }
+
+  /* Витрина работ: вертикальные постеры 9:16 */
+  .works { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px }
+  @container (min-width: 40rem) { .works { grid-template-columns: repeat(3, 1fr) } }
+  .work { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden;
+          background: linear-gradient(160deg, var(--card), var(--line)); text-decoration: none }
+  .work img { width: 100%; height: 100%; object-fit: cover }
+  .work span { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(0,0,0,0.62); color: #fff;
+               border-radius: 10px; padding: 7px 9px; font-size: 14px; line-height: 1.3 }
+  .work::after { content: '▶'; position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%;
+                 background: rgba(0,0,0,0.55); color: #fff; font-size: 12px; display: grid; place-items: center }
+
+  /* Списки */
+  .list { list-style: none; display: grid; gap: 12px }
+  .list li { background: var(--card); border-radius: 14px; padding: 16px 18px }
+  .pains li::before { content: '— '; color: var(--accent); font-weight: 700 }
+
+  /* Шаги сверху вниз с линией */
+  .steps { list-style: none; counter-reset: s; position: relative }
+  .steps li { position: relative; padding: 0 0 26px 52px; counter-increment: s }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 36px; height: 36px; border-radius: 50%;
+                      background: var(--accent); color: var(--accent-text); font-weight: 700; display: grid; place-items: center }
+  .steps li::after { content: ''; position: absolute; left: 17px; top: 38px; bottom: 4px; width: 2px; background: var(--line) }
+  .steps li:last-child { padding-bottom: 0 }
+  .steps li:last-child::after { display: none }
+
+  /* Кейсы */
+  .case { background: var(--card); border-radius: 16px; padding: 18px; display: grid; gap: 6px }
+  .case + .case { margin-top: 12px }
+  .case .num { font-family: var(--font-head); font-weight: 800; font-size: 1.6rem; color: var(--accent) }
+
+  /* Кто я */
+  .me { display: grid; gap: 18px; align-items: center }
+  @container (min-width: 40rem) { .me { grid-template-columns: 200px 1fr } }
+  .me img { width: 160px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 18px; background: var(--card) }
+
+  /* Цена */
+  .plans { display: grid; gap: 12px }
+  @container (min-width: 48rem) { .plans { grid-template-columns: repeat(2, 1fr) } }
+  .plan { border: 2px solid var(--line); border-radius: 18px; padding: 20px }
+  .plan.main { border-color: var(--accent) }
+  .price { font-family: var(--font-head); font-weight: 800; font-size: 1.8rem; margin: 6px 0 10px }
+  .plan ul { padding-left: 20px; display: grid; gap: 4px }
+
+  /* Подходит / не подходит */
+  .fit { display: grid; gap: 12px }
+  @container (min-width: 40rem) { .fit { grid-template-columns: 1fr 1fr } }
+  .fit div { background: var(--card); border-radius: 16px; padding: 18px }
+  .fit ul { padding-left: 20px; display: grid; gap: 6px; margin-top: 8px }
+
+  /* Вопросы */
+  details { border-bottom: 1px solid var(--line); padding: 16px 0 }
+  summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 16px }
+  summary::-webkit-details-marker { display: none }
+  summary::after { content: '+'; font-size: 1.4rem; line-height: 1; color: var(--accent) }
+  details[open] summary::after { content: '–' }
+  details p { margin-top: 10px; color: var(--muted) }
+
+  .final { text-align: center; padding-bottom: 120px }
+  footer { padding: 28px 0 110px; border-top: 1px solid var(--line) }
+
+  /* Нижняя кнопка: вне .page, иначе position: fixed сломается */
+  .sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+            background: linear-gradient(to top, var(--bg) 60%, transparent);
+            transform: translateY(130%); transition: transform 0.25s ease }
+  .sticky.show { transform: none }
+  .sticky .in { container-type: inline-size; max-width: 480px; margin: 0 auto }
+  .sticky .btn { width: 100% }
+
+  /* Появление блоков: один раз, только прозрачность и сдвиг. В «Версии для ПК» выключено */
+  .js .rv { opacity: 0; transform: translateY(14px); transition: opacity 0.5s ease, transform 0.5s ease }
+  .js .rv.on { opacity: 1; transform: none }
+  .fm .rv { opacity: 1 !important; transform: none !important; transition: none !important }
+  @media (prefers-reduced-motion: reduce) { .js .rv { opacity: 1; transform: none; transition: none } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 1. ОБЕЩАНИЕ. Тест 5 секунд: кому, что, сколько, что делать. Заголовок — результат, а не название бренда. -->
+  <section class="hero" id="hero">
+    <div class="wrap">
+      <p class="who">[Для кого: например, «для кафе и салонов Бишкека»]</p>
+      <h1>[Результат для клиента: например, «20 роликов в месяц без съёмок и монтажёра»]</h1>
+      <p class="lead">[Одна строка «как»: например, «Снимаю вас один раз, дальше ролики делает ИИ-аватар с вашим лицом и голосом»]</p>
+      <div class="cta">
+        <a class="btn js-wa" href="#">[Написать в WhatsApp]</a>
+        <p class="small">[Что будет после нажатия: «Отвечу в течение часа, расскажу цену под ваш бизнес»]</p>
+      </div>
+      <div class="chips">
+        <span class="chip">[факт: 120+ роликов]</span>
+        <span class="chip">[факт: 15 клиентов]</span>
+        <span class="chip">[факт: город / с какого года]</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ВИТРИНА РАБОТ. Вторым экраном, 6–9 штук. Постеры в works/, ссылка — на сам ролик. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Работы: «Вот что я делаю для клиентов»]</h2>
+      <div class="works">
+        <a class="work" href="[ссылка на ролик 1]" target="_blank" rel="noopener"><img loading="lazy" src="works/1.jpg" alt="[что за ролик]"><span>[клиент · результат, напр. «Кафе · 210 000 просмотров»]</span></a>
+        <a class="work" href="[ссылка на ролик 2]" target="_blank" rel="noopener"><img loading="lazy" src="works/2.jpg" alt="[что за ролик]"><span>[клиент · результат]</span></a>
+        <a class="work" href="[ссылка на ролик 3]" target="_blank" rel="noopener"><img loading="lazy" src="works/3.jpg" alt="[что за ролик]"><span>[клиент · результат]</span></a>
+        <a class="work" href="[ссылка на ролик 4]" target="_blank" rel="noopener"><img loading="lazy" src="works/4.jpg" alt="[что за ролик]"><span>[клиент · результат]</span></a>
+        <a class="work" href="[ссылка на ролик 5]" target="_blank" rel="noopener"><img loading="lazy" src="works/5.jpg" alt="[что за ролик]"><span>[клиент · результат]</span></a>
+        <a class="work" href="[ссылка на ролик 6]" target="_blank" rel="noopener"><img loading="lazy" src="works/6.jpg" alt="[что за ролик]"><span>[клиент · результат]</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. УЗНАЁШЬ СЕБЯ? Боли словами клиентов из оффер.md (цитаты из переписок), 3–5 штук. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Узнаёте себя?]</h2>
+      <ul class="list pains">
+        <li>[Боль словами клиента: «Нет времени снимать, а без роликов клиентов нет»]</li>
+        <li>[Боль: «Нанимал монтажёра — пропал после трёх роликов»]</li>
+        <li>[Боль: «Стесняюсь камеры»]</li>
+        <li>[Боль: «Выкладываю, а просмотров ноль»]</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4. ЧТО ПОЛУЧИТЕ. На руках, в штуках и сроках. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Что вы получите]</h2>
+      <ul class="list">
+        <li><h3>[Вещь на руках: «20 роликов в месяц»]</h3><p class="muted">[Подробность: «Первые 5 — через 7 дней после старта»]</p></li>
+        <li><h3>[Вещь на руках]</h3><p class="muted">[Подробность]</p></li>
+        <li><h3>[Вещь на руках]</h3><p class="muted">[Подробность]</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. КАК РАБОТАЕМ. 3–5 шагов от заявки до результата: кто что делает и сколько времени. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Как работаем]</h2>
+      <ol class="steps">
+        <li><h3>[Заявка в WhatsApp]</h3><p class="muted">[Что происходит и сколько времени]</p></li>
+        <li><h3>[Созвон 15 минут]</h3><p class="muted">[Что обсуждаем]</p></li>
+        <li><h3>[Съёмка / материалы]</h3><p class="muted">[Что нужно от клиента]</p></li>
+        <li><h3>[Первые результаты]</h3><p class="muted">[Когда и что именно]</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 6. КЕЙСЫ «БЫЛО → СТАЛО». Только настоящие, со ссылкой. Нет кейсов — честная замена из упаковка.md или удалить блок. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Результаты клиентов]</h2>
+      <div class="case">
+        <div class="num">[+20 000 подписчиков]</div>
+        <p><b>[Клиент]</b> — [что сделали, за какой срок]</p>
+        <a class="small" href="[ссылка на аккаунт или ролик]" target="_blank" rel="noopener">[Посмотреть →]</a>
+      </div>
+      <div class="case">
+        <div class="num">[цифра результата]</div>
+        <p><b>[Клиент]</b> — [что сделали, за какой срок]</p>
+        <a class="small" href="[ссылка]" target="_blank" rel="noopener">[Посмотреть →]</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. КТО Я. Фото в img/avtor.jpg, 1–2 строки, важные клиенту. Не список регалий. -->
+  <section>
+    <div class="wrap rv">
+      <div class="me">
+        <img loading="lazy" src="img/avtor.jpg" alt="[Имя]">
+        <div>
+          <h2>[Меня зовут Имя]</h2>
+          <p>[1–2 строки: чем занимаешься, сколько, что важно клиенту]</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. ЦЕНА. Только если автор показывает цену на странице (оффер.md). Иначе удалить блок. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Стоимость]</h2>
+      <div class="plans">
+        <div class="plan">
+          <h3>[Пакет 1]</h3>
+          <div class="price">[от 00&nbsp;000 сом]</div>
+          <ul><li>[что входит]</li><li>[что входит]</li></ul>
+          <p class="small" style="margin-top:10px">[Кому подходит]</p>
+        </div>
+        <div class="plan main">
+          <h3>[Пакет 2 — основной]</h3>
+          <div class="price">[от 00&nbsp;000 сом]</div>
+          <ul><li>[что входит]</li><li>[что входит]</li></ul>
+          <p class="small" style="margin-top:10px">[Кому подходит]</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. КОМУ ПОДХОДИТ / НЕТ. Честный отсев повышает доверие. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Кому подойдёт]</h2>
+      <div class="fit">
+        <div><h3>[Подойдёт, если]</h3><ul><li>[...]</li><li>[...]</li></ul></div>
+        <div><h3>[Не подойдёт, если]</h3><ul><li>[...]</li><li>[...]</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. ВОПРОСЫ. Реальные сомнения клиентов из оффер.md и честные ответы. -->
+  <section>
+    <div class="wrap rv">
+      <h2>[Частые вопросы]</h2>
+      <details><summary>[Сколько стоит?]</summary><p>[Ответ]</p></details>
+      <details><summary>[А если не сработает?]</summary><p>[Честный ответ, без обещаний, которых нет]</p></details>
+      <details><summary>[Сколько моего времени нужно?]</summary><p>[Ответ]</p></details>
+      <details><summary>[Вопрос]</summary><p>[Ответ]</p></details>
+    </div>
+  </section>
+
+  <!-- 11. ФИНАЛ. Обещание ещё раз + кнопка. -->
+  <section class="final" id="final">
+    <div class="wrap rv">
+      <h2>[Обещание ещё раз, коротко]</h2>
+      <p class="muted">[Одна строка: что будет после сообщения]</p>
+      <div class="cta"><a class="btn js-wa" href="#">[Написать в WhatsApp]</a></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap small">[Имя] · [город] · [телефон или @ник]</div>
+  </footer>
+</div>
+
+<!-- Нижняя кнопка: видна, когда первый экран ушёл вверх, прячется у финальной кнопки -->
+<div class="sticky" id="sticky"><div class="in"><a class="btn js-wa" href="#">[Написать в WhatsApp]</a></div></div>
+
+<script>
+  // Куда ведут все кнопки. Номер — только цифры, с кодом страны, без «+».
+  // Для Telegram: замените ссылку на 'https://t.me/<ник>'.
+  var WHATSAPP = { phone: '996000000000', text: '[Здравствуйте! Хочу узнать про ...]' }
+
+  var link = 'https://wa.me/' + WHATSAPP.phone + '?text=' + encodeURIComponent(WHATSAPP.text)
+  document.querySelectorAll('.js-wa').forEach(function (a) {
+    a.href = link; a.target = '_blank'; a.rel = 'noopener'
+  })
+
+  if ('IntersectionObserver' in window) {
+    // Появление блоков, один раз
+    var ro = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); ro.unobserve(e.target) } })
+    }, { rootMargin: '0px 0px -10% 0px' })
+    document.querySelectorAll('.rv').forEach(function (el) { ro.observe(el) })
+
+    // Нижняя кнопка
+    var sticky = document.getElementById('sticky'), heroOut = false, finalIn = false
+    function upd() { sticky.classList.toggle('show', heroOut && !finalIn) }
+    new IntersectionObserver(function (es) { heroOut = !es[0].isIntersecting; upd() }).observe(document.querySelector('#hero .cta'))
+    new IntersectionObserver(function (es) { finalIn = es[0].isIntersecting; upd() }).observe(document.getElementById('final'))
+  } else {
+    document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('on') })
+  }
+</script>
+</body>
+</html>

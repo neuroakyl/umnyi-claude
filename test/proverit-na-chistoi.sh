@@ -30,6 +30,10 @@ for d in "Projects/мозг/бренд" "Projects/материалы/входя�
 [ -f "$HOME/.claude/rules/umnyi-1-kak-rabotat.md" ] && [ -f "$HOME/.claude/skills/proverka/SKILL.md" ] && \
   [ -f "$HOME/.claude/agents/kritik.md" ] && pass "правила, навыки и помощники на месте" || nope "файлы пакета"
 
+L="$HOME/.claude/skills/lending"
+[ -f "$L/SKILL.md" ] && [ -f "$L/упаковка.md" ] && [ -f "$L/штампы.md" ] && [ -f "$L/шаблон/index.html" ] && \
+  [ -f "$L/инструменты/снимки.py" ] && [ ! -e "$L/local.md" ] && pass "навык лендинга на месте целиком" || nope "навык лендинга"
+
 # 2. Повторная установка ничего не дублирует
 cp "$HOME/.claude/settings.json" "$BAZA/a/s1.json"
 py "$HOME/.claude/umnyi/install.py" --tiho >/dev/null
@@ -104,6 +108,24 @@ export HOME="$BAZA/a/home"
 (cd "$HOME/Projects" && git init -q -b main && echo "K=1" > .env && $GIT add -A && $GIT commit -qm t)
 [ -z "$(git -C "$HOME/Projects" ls-files .env)" ] && pass ".gitignore мозга не пускает .env в Git" || nope ".env попал в Git"
 mv "$HOME/Projects/.env" "$BAZA/a/env-lishnii"
+
+# 9. Старый набор «Продающий лендинг» заменяется пакетным и сохраняется
+novyi_home d
+mkdir -p "$HOME/.claude/skills/lending"
+printf -- '---\nname: lending\n---\nСобран 19–20.10.2026 на презентации обучения\nмоя пометка\n' > "$HOME/.claude/skills/lending/SKILL.md"
+py "$HOME/.claude/umnyi/install.py" --tiho >/dev/null
+[ -f "$HOME/.claude/skills/lending/инструменты/снимки.py" ] && grep -rq "моя пометка" "$HOME/.claude/umnyi-kopii" \
+  && pass "старый набор лендинга заменён, копия сохранена" || nope "старый набор лендинга"
+
+# 10. Свой чужой навык lending не трогаем
+novyi_home e
+mkdir -p "$HOME/.claude/skills/lending"; printf -- '---\nname: lending\n---\nсовсем свой\n' > "$HOME/.claude/skills/lending/SKILL.md"
+py "$HOME/.claude/umnyi/install.py" --tiho >/dev/null
+grep -q "совсем свой" "$HOME/.claude/skills/lending/SKILL.md" && pass "свой навык lending не тронут" || nope "свой lending перезаписан"
+
+# 11. Защита коммита видит файлы с русскими названиями
+H="$BAZA/hook"; mkdir -p "$H/папка" && (cd "$H" && git init -q && printf 'путь /Users/%s/x\n' vasya > "папка/заметка.md" && git add -A \
+  && ! bash "$PAKET/.githooks/pre-commit" >/dev/null 2>&1) && pass "защита коммита ловит личное в файле с русским названием" || nope "защита пропускает русские названия"
 
 echo; echo "Итог: ✓ $ok, ✗ $fail"
 [ $fail = 0 ]

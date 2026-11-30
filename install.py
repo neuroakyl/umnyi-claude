@@ -82,6 +82,16 @@ def ustanovit_pravila(sost):
     say("✓", f"правила работы: {len(nashi)} файла в ~/.claude/rules/ (+ твой moi-pravila.md)")
 
 
+def staryi_nabor(dst, name):
+    """Наш же навык, поставленный раньше архивом (набор «Продающий лендинг», 09.11.2026): без замены обновления не дойдут."""
+    if name != "lending" or dst.is_symlink() or (dst / ".git").exists():
+        return False
+    try:
+        return "Собран 19–20.10.2026 на презентации обучения" in (dst / "SKILL.md").read_text(encoding="utf-8")
+    except Exception:
+        return False
+
+
 def ustanovit_po_spisku(sost, vid):
     """vid = 'skills' (папки) или 'agents' (файлы .md)."""
     dst_root = CLAUDE / vid
@@ -94,6 +104,11 @@ def ustanovit_po_spisku(sost, vid):
     postavleno, propushcheno = [], []
     for name in nashi:
         dst = dst_root / name
+        if vid == "skills" and name not in byli and staryi_nabor(dst, name):
+            kuda = CLAUDE / "umnyi-kopii" / f"{name}-{time.strftime('%Y-%m-%d-%H%M%S')}"
+            kuda.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(dst), str(kuda))  # не удаляем: если человек что-то правил внутри, оно здесь
+            say("✓", f"навык «{name}» из старого набора заменяю пакетным (старый сохранён в {kuda})")
         if dst.exists() and name not in byli:
             propushcheno.append(name)  # у человека свой с таким именем — не трогаем
             continue
