@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="NeuroAkyl" width="440"></p>
+
 # Умный Claude
 
 Апгрейд Claude Code одной фразой. После установки Claude работает как у нас: знает, кто ты, держит порядок в папках,
